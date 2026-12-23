@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>คิดราคางานพิมพ์ 3D</title>
+<meta name="claude:search" content="เครื่องคิดราคางานพิมพ์ 3D ภาษาไทย ใส่น้ำหนัก เวลา หรือไฟล์ STL และ G-code แล้วได้ต้นทุน ราคาขาย และใบเสนอราคา. 3D printing price and cost calculator in Thai.">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#e9eef2;--card:#fff;--ink:#152a3a;--mute:#5a6d7c;--line:#c9d4dc;--hot:#0b6bcb;color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0f1c26;--card:#172936;--ink:#e6eef4;--mute:#97abba;--line:#2e4657;--hot:#5cb0ff;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0f1c26;--card:#172936;--ink:#e6eef4;--mute:#97abba;--line:#2e4657;--hot:#5cb0ff;color-scheme:dark}
+:root{box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+*{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 'IBM Plex Sans Thai',sans-serif}
+main{max-width:980px;margin:auto;padding:20px;display:grid;gap:16px;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);align-items:start}
+h1{grid-column:1/-1;margin:0;font-size:28px}
+section,details{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px;margin-bottom:12px}
+h2,summary{font-size:17px;font-weight:700;margin:0 0 8px;cursor:default}
+summary{cursor:pointer}
+.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+label{display:block;font-size:13px;color:var(--mute)}
+input,select,button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:7px 9px;width:100%}
+button{cursor:pointer;width:auto;font-weight:600}
+button.p{background:var(--hot);border-color:var(--hot);color:var(--card)}
+.price{font-size:44px;font-weight:700;color:var(--hot);line-height:1.2}
+.row{display:flex;justify-content:space-between;gap:8px;border-bottom:1px dashed var(--line);padding:3px 0}
+.layers{display:flex;flex-direction:column-reverse;gap:2px;height:120px;margin:10px 0}
+.layers i{display:block;background:repeating-linear-gradient(var(--hot) 0 3px,transparent 3px 4px)}
+.act{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+small{color:var(--mute)}
+aside{position:sticky;top:12px}
+@media(max-width:720px){main{grid-template-columns:minmax(0,1fr)}aside{position:static}}
+</style>
+</head>
+<body>
+<main>
+<h1>คิดราคางานพิมพ์ 3D</h1>
+<div>
+<section>
+<h2>ชิ้นงาน</h2>
+<div class="g">
+<label>ชื่องาน<input id="name" value="งานพิมพ์ 1"></label>
+<label>ชื่อลูกค้า<input id="cust"></label>
+<label>วัสดุ<select id="mat"></select></label>
+<label>ราคาวัสดุ (บาท/กก.)<input type="number" id="kg" value="550"></label>
+<label>น้ำหนักต่อชิ้น รวมซัพพอร์ต (ก.)<input type="number" id="w" value="50"></label>
+<label>เวลาพิมพ์ต่อชิ้น (ชม.)<input type="number" id="h" value="3"></label>
+<label>จำนวนชิ้น<input type="number" id="qty" value="1"></label>
+</div>
+<p><label>อ่านจากไฟล์ .gcode หรือ .stl<input type="file" id="file" accept=".gcode,.stl"></label>
+<small id="msg">G-code จะดึงเวลาและน้ำหนักจากสไลเซอร์ ส่วน STL (หน่วย มม.) เป็นการประมาณคร่าว ๆ</small></p>
+<div class="g">
+<label>Infill สำหรับ STL (%)<input type="number" id="inf" value="15"></label>
+<label>อัตราพิมพ์สำหรับ STL (ก./ชม.)<input type="number" id="rate" value="15"></label>
+</div>
+</section>
+<details>
+<summary>ค่าเครื่องและค่าไฟ</summary>
+<div class="g">
+<label>กำลังไฟเฉลี่ย (วัตต์)<input type="number" id="watt" value="120"></label>
+<label>ค่าไฟ (บาท/หน่วย)<input type="number" id="kwh" value="4.5"></label>
+<label>ราคาเครื่อง (บาท)<input type="number" id="printer" value="20000"></label>
+<label>อายุใช้งานเครื่อง (ชม.)<input type="number" id="life" value="5000"></label>
+<label>ค่าบำรุงรักษา (บาท/ชม.)<input type="number" id="maint" value="2"></label>
+<label>เผื่องานเสีย (%)<input type="number" id="fail" value="10"></label>
+</div>
+</details>
+<details open>
+<summary>ค่าแรง กำไร และค่าอื่น ๆ</summary>
+<div class="g">
+<label>ค่าแรง (บาท/ชม.)<input type="number" id="wage" value="100"></label>
+<label>เตรียมไฟล์ต่องาน (นาที)<input type="number" id="prep" value="10"></label>
+<label>เก็บงานต่อชิ้น (นาที)<input type="number" id="post" value="5"></label>
+<label>ค่าออกแบบ (บาท/งาน)<input type="number" id="design" value="0"></label>
+<label>บรรจุภัณฑ์ต่องาน (บาท)<input type="number" id="pack" value="15"></label>
+<label>กำไรบวกจากทุน (%)<input type="number" id="margin" value="60"></label>
+<label>ส่วนลด (%)<input type="number" id="disc" value="0"></label>
+<label>ค่าธรรมเนียมแพลตฟอร์ม (%)<input type="number" id="fee" value="0"></label>
+<label>VAT (%)<input type="number" id="vat" value="0"></label>
+<label>ค่าส่ง (บาท)<input type="number" id="ship" value="0"></label>
+<label>ราคาขั้นต่ำค่างาน (บาท)<input type="number" id="min" value="50"></label>
+</div>
+</details>
+</div>
+<aside>
+<section>
+<h2>ราคาเสนอลูกค้า</h2>
+<div class="price" id="total"></div>
+<div id="each"></div>
+<div class="layers" id="bar" aria-hidden="true"></div>
+<div id="list"></div>
+<div class="act"><button class="p" id="copy">คัดลอกใบเสนอราคา</button><button id="save">บันทึกงาน</button></div>
+<small id="st"></small>
+<textarea id="out" rows="8" style="display:none;width:100%"></textarea>
+</section>
+<section><h2>งานที่บันทึก</h2><div id="hist"></div></section>
+</aside>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const M={PLA:[550,1.24],PETG:[600,1.27],ABS:[600,1.04],ASA:[800,1.07],TPU:[900,1.21],'เรซิน':[1000,1.15]};
+for(const k in M)$('mat').add(new Option(k));
+const ids=[...document.querySelectorAll('input:not([type=file]),select')].map(e=>e.id);
+const load=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}};
+const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
+const fmt=n=>n.toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2})+' ฿';
+const n=id=>Math.max(0,parseFloat($(id).value)||0);
+let quote='',total=0,hist=load('h')||[];
+function calc(){
+ const q=Math.max(1,Math.round(n('qty'))),hr=n('h')*q,f=1+n('fail')/100;
+ const parts=[
+  ['วัสดุ',n('w')*q*n('kg')/1000*f],
+  ['ค่าไฟ',hr*n('watt')/1000*n('kwh')*f],
+  ['ค่าเสื่อมและบำรุงเครื่อง',hr*(n('printer')/(n('life')||1)+n('maint'))*f],
+  ['ค่าแรงและออกแบบ',(n('prep')+n('post')*q)/60*n('wage')+n('design')],
+  ['บรรจุภัณฑ์',n('pack')]];
+ const cost=parts.reduce((a,p)=>a+p[1],0);
+ const work=Math.max(n('min'),cost*(1+n('margin')/100)*(1-n('disc')/100));
+ const fee=Math.min(n('fee'),95)/100;
+ const before=(work+n('ship'))*(1+n('vat')/100);
+ total=Math.ceil(before/(1-fee));
+ const vat=(work+n('ship'))*n('vat')/100, profit=work-cost;
+ $('total').textContent=fmt(total);
+ $('each').textContent=`${q} ชิ้น เฉลี่ยชิ้นละ ${fmt(total/q)}`;
+ $('bar').innerHTML=[...parts,['กำไร',Math.max(0,profit)]].map((p,i)=>`<i title="${p[0]}" style="flex:${p[1]} 0 0;opacity:${1-i*.14}"></i>`).join('');
+ $('list').innerHTML=[...parts,['ต้นทุนรวม',cost],['กำไร',profit],['ค่าส่ง',n('ship')],['VAT',vat],['ค่าแพลตฟอร์ม',total*fee]].map(p=>`<div class="row"><span>${p[0]}</span><b>${fmt(p[1])}</b></div>`).join('')+(profit<0?'<small>ราคานี้ต่ำกว่าทุน ลองลดส่วนลดหรือเพิ่มกำไร</small>':'');
+ quote=`ใบเสนอราคา ${new Date().toLocaleDateString('th-TH')}\nลูกค้า: ${$('cust').value||'-'}\nงาน: ${$('name').value}\nวัสดุ: ${$('mat').value}\nจำนวน: ${q} ชิ้น\nราคารวมทั้งหมด: ${fmt(total)}${n('ship')?' (รวมค่าส่งแล้ว)':''}`;
+ $('out').style.display='none';
+ store('s',Object.fromEntries(ids.map(i=>[i,$(i).value])));
+}
+function showHist(){
+ const box=$('hist');box.textContent=hist.length?'':'ยังไม่มีงาน กด “บันทึกงาน” เพื่อเก็บราคาไว้ดูภายหลัง';
+ hist.forEach((j,i)=>{const d=document.createElement('div');d.className='row';
+  const a=document.createElement('span');a.textContent=`${j.name} ${fmt(j.total)}`;
+  const o=document.createElement('button');o.textContent='เปิด';o.onclick=()=>{for(const k in j.s)$(k).value=j.s[k];calc()};
+  const x=document.createElement('button');x.textContent='ลบ';x.onclick=()=>{hist.splice(i,1);store('h',hist);showHist()};
+  d.append(a,o,x);box.append(d)});
+}
+$('save').onclick=()=>{hist.unshift({name:$('name').value,total,s:Object.fromEntries(ids.map(i=>[i,$(i).value]))});hist=hist.slice(0,30);$('st').textContent=store('h',hist)?'บันทึกงานแล้ว':'บันทึกถาวรไม่ได้ในเบราว์เซอร์นี้';showHist()};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(quote);$('st').textContent='คัดลอกแล้ว'}catch{const o=$('out');o.style.display='block';o.value=quote;o.select();$('st').textContent='เลือกข้อความด้านล่างแล้วคัดลอก'}};
+function stl(buf){
+ const v=new DataView(buf),c=buf.byteLength>84?v.getUint32(80,true):0;let p=[];
+ if(c&&84+c*50===buf.byteLength){for(let i=0;i<c;i++)for(let k=0;k<9;k++)p.push(v.getFloat32(96+i*50+k*4,true))}
+ else for(const m of new TextDecoder().decode(buf).matchAll(/vertex\s+(\S+)\s+(\S+)\s+(\S+)/g))p.push(+m[1],+m[2],+m[3]);
+ let vol=0,area=0;
+ for(let i=0;i+8<p.length;i+=9){const[a,b,c2,d,e,f,g,h,k]=p.slice(i,i+9);
+  vol+=(a*(e*k-f*h)-b*(d*k-f*g)+c2*(d*h-e*g))/6;
+  const x=d-a,y=e-b,z=f-c2,X=g-a,Y=h-b,Z=k-c2;area+=Math.hypot(y*Z-z*Y,z*X-x*Z,x*Y-y*X)/2}
+ return[Math.abs(vol)/1000,area/100];
+}
+$('file').onchange=async e=>{
+ const file=e.target.files[0];if(!file)return;
+ const say=t=>$('msg').textContent=t;
+ try{
+  if(/\.stl$/i.test(file.name)){
+   const[vol,area]=stl(await file.arrayBuffer());if(!vol)throw 0;
+   const shell=Math.min(vol,area*.12),g=(shell+(vol-shell)*Math.min(100,n('inf'))/100)*M[$('mat').value][1];
+   $('w').value=g.toFixed(1);$('h').value=(g/(n('rate')||15)).toFixed(2);
+   say(`ประมาณจาก STL: ${vol.toFixed(1)} ซม³ ไม่รวมซัพพอร์ต ควรเช็กกับสไลเซอร์ก่อนเสนอราคา`);
+  }else{
+   const t=file.size>4e5?await file.slice(0,2e5).text()+await file.slice(-2e5).text():await file.text();
+   const g=t.match(/(?:filament used \[g\]\s*=|total filament weight \[g\]\s*:)\s*([\d.]+)/i);
+   const tm=t.match(/(?:estimated printing time \(normal mode\)\s*=|total estimated time:)\s*([^\n;]+)/i),c=t.match(/^;TIME:(\d+)/m);
+   let sec=c?+c[1]:0;
+   if(!sec&&tm)for(const[,v,u]of tm[1].matchAll(/(\d+)\s*([dhms])/g))sec+=v*{d:86400,h:3600,m:60,s:1}[u];
+   if(g)$('w').value=(+g[1]).toFixed(1);
+   if(sec)$('h').value=(sec/3600).toFixed(2);
+   say(g&&sec?'อ่านน้ำหนักและเวลาจาก G-code แล้ว':`อ่านได้ไม่ครบ กรอก${g?'':'น้ำหนัก '}${sec?'':'เวลา '}เองได้เลย`);
+  }
+  $('name').value=file.name.replace(/\.\w+$/,'');calc();
+ }catch{say('อ่านไฟล์นี้ไม่ได้ ลองไฟล์อื่นหรือกรอกตัวเลขเอง')}
+};
+const s=load('s');if(s)for(const k in s)if($(k))$(k).value=s[k];
+document.querySelector('main').addEventListener('input',e=>{if(e.target.id==='mat')$('kg').value=M[$('mat').value][0];if(e.target.type!=='file')calc()});
+calc();showHist();
+</script>
+</body>
+</html>
