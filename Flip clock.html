@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Flip clock</title>
+<meta name="claude:search" content="A minimal flip clock showing the current time on split-flap cards. Tap the clock to switch between 12-hour and 24-hour time. It follows light and dark mode.">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#dfe2e4;--card:#fbfbfa;--ink:#202427;--line:#dfe2e4;--w:min(27vw,220px);color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121416;--card:#24282b;--ink:#eceae4;--line:#121416;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121416;--card:#24282b;--ink:#eceae4;--line:#121416;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);display:grid;place-items:center;font-family:Oswald,"Arial Narrow",sans-serif}
+button{all:unset;cursor:pointer;display:flex;gap:calc(var(--w)*.1)}
+button:focus-visible{outline:2px solid var(--ink);outline-offset:16px}
+.d{position:relative;width:var(--w);height:calc(var(--w)*1.15);perspective:600px;font-size:calc(var(--w)*.8);font-variant-numeric:tabular-nums}
+.h{position:absolute;left:0;right:0;height:50%;overflow:hidden;background:var(--card);backface-visibility:hidden}
+.h span{position:absolute;left:0;right:0;height:200%;display:grid;place-items:center;line-height:1}
+.t{top:0;border-radius:12px 12px 0 0;border-bottom:1px solid var(--line);transform-origin:bottom}
+.t span{top:0}
+.b{bottom:0;border-radius:0 0 12px 12px;border-top:1px solid var(--line);transform-origin:top}
+.b span{bottom:0}
+.f.t{animation:out .3s ease-in forwards}
+.f.b{transform:rotateX(90deg);animation:in .3s .3s ease-out forwards}
+@keyframes out{to{transform:rotateX(-90deg)}}
+@keyframes in{to{transform:rotateX(0)}}
+@media (prefers-reduced-motion:reduce){.f{display:none}}
+</style>
+</head>
+<body>
+<button id="clock" title="Switch 12/24-hour"></button>
+<script>
+const clock=document.getElementById('clock');
+let h24=true;
+try{h24=localStorage.getItem('h24')!=='0'}catch(e){}
+const half=(c,v)=>`<div class="h ${c}"><span>${v}</span></div>`;
+const cards=[0,1,2].map(()=>{const el=document.createElement('div');el.className='d';el.setAttribute('aria-hidden','true');clock.append(el);return{el,v:null}});
+function set(c,v){
+  if(c.v===v)return;
+  const old=c.v??v;
+  c.el.innerHTML=half('t',v)+half('b',old)+(c.v===null?half('b',v):half('t f',old)+half('b f',v));
+  c.v=v;
+}
+function tick(){
+  const n=new Date(),p=x=>String(x).padStart(2,'0');
+  const h=h24?n.getHours():n.getHours()%12||12;
+  const vals=[p(h),p(n.getMinutes()),p(n.getSeconds())];
+  vals.forEach((v,i)=>set(cards[i],v));
+  clock.setAttribute('aria-label',vals.slice(0,2).join(':')+'. Switch 12/24-hour');
+}
+clock.onclick=()=>{h24=!h24;try{localStorage.setItem('h24',h24?'1':'0')}catch(e){}tick()};
+tick();setInterval(tick,200);
+</script>
+</body>
+</html>
